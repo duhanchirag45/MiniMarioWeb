@@ -1,0 +1,82 @@
+const config = {
+    type: Phaser.AUTO,
+    width: 800,
+    height: 600,
+    backgroundColor: "#ffffff",
+    physics: {
+        default: "arcade",
+        arcade: {
+            gravity: { y: 800 },
+            debug: false
+        }
+    },
+    scene: {
+        preload,
+        create,
+        update
+    }
+};
+
+let player;
+let cursors;
+let platforms;
+let coins;
+let score = 0;
+let scoreText;
+
+const game = new Phaser.Game(config);
+
+function preload() {
+    // Simple shapes generated in code (no images needed)
+}
+
+function create() {
+    platforms = this.physics.add.staticGroup();
+    platforms.create(400, 580, "ground").setScale(2).refreshBody();
+    platforms.create(275, 450, "p1").setScale(0.6).refreshBody();
+    platforms.create(550, 350, "p2").setScale(0.8).refreshBody();
+    platforms.create(200, 250, "p3").setScale(0.6).refreshBody();
+
+    player = this.physics.add.rectangle(100, 500, 40, 60, 0x0000ff);
+    this.physics.add.existing(player);
+    player.body.setCollideWorldBounds(true);
+
+    this.physics.add.collider(player, platforms);
+
+    coins = this.physics.add.group({
+        allowGravity: false
+    });
+
+    coins.add(this.add.circle(275, 410, 10, 0xffff00));
+    coins.add(this.add.circle(550, 310, 10, 0xffff00));
+    coins.add(this.add.circle(200, 210, 10, 0xffff00));
+
+    coins.children.iterate(c => this.physics.add.existing(c));
+
+    this.physics.add.overlap(player, coins, (player, coin) => {
+        coin.destroy();
+        score += 1;
+        scoreText.setText("Score: " + score);
+    });
+
+    cursors = this.input.keyboard.createCursorKeys();
+
+    scoreText = this.add.text(10, 10, "Score: 0", {
+        fontSize: "28px",
+        color: "#000"
+    });
+}
+
+function update() {
+    player.body.setVelocityX(0);
+
+    if (cursors.left.isDown) {
+        player.body.setVelocityX(-200);
+    } else if (cursors.right.isDown) {
+        player.body.setVelocityX(200);
+    }
+
+    if (cursors.up.isDown && player.body.onFloor()) {
+        player.body.setVelocityY(-450);
+    }
+}
